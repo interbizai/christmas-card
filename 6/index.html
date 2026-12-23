@@ -21,7 +21,7 @@
 <link rel="preload" as="image" href="../img/panel6.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&amp;family=Montserrat:wght@200;300;400;500;600;700&amp;family=Noto+Sans+KR:wght@300;400;500&amp;display=block&amp;text=%20'%2C.ABCEGHIMNRSTWYZabcdefghijklmnopqrstuvwxyz%EA%B0%80%EA%B0%84%EA%B0%90%EA%B3%A0%EA%B3%BC%EA%B8%B0%EA%BB%98%EB%82%B4%EB%8B%88%EB%8B%A4%EB%8F%99%EB%93%9C%EB%93%9D%EB%93%A4%EB%94%B0%EB%9C%BB%EB%9E%91%EB%A1%9C%EB%A2%B0%EB%A5%BC%EB%A6%BD%EB%B3%B4%EB%B3%B5%EB%B6%84%EB%B9%84%EC%81%A8%EC%82%AC%EC%84%B1%EC%86%8C%EC%8A%A4%EC%8B%9C%EC%8B%A0%EC%8B%AC%EC%95%88%EC%97%90%EC%9B%90%EC%9C%BC%EC%9D%B4%EC%9D%B8%EC%9D%BC%EC%9E%84%EC%A0%88%EC%A3%BC%EC%A4%91%EC%A6%88%EC%A7%81%EC%A7%84%ED%83%84%ED%84%B0%ED%85%9C%ED%95%98%ED%95%9C%ED%95%A8%ED%95%A9%ED%95%B4%ED%96%89">
 <style>:root{--k:1;--ko:40px;--en:22.5px}
-*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#0b2a6c;-webkit-text-size-adjust:100%}body{font-family:Montserrat,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}html,body{height:100%;overflow:hidden;background:#0b2a6c;-webkit-text-size-adjust:100%}body{font-family:Montserrat,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#stage{position:fixed;left:0;top:0;transform-origin:0 0}#cv,#stage{visibility:hidden}.on #cv,.on #stage{visibility:visible}
 .co{font:500 14px/1.2 Montserrat;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap}#fold,#og{display:none}
 #panel{color:#fff;text-align:center;text-shadow:0 0 18px rgba(120,190,255,.45)}.hd{font:400 132px/1.14 'Great Vibes',cursive;letter-spacing:0;color:#bfe2ff}
@@ -54,8 +54,8 @@ const rng=seed=>{let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const cvs=$('cv'),ctx=cvs.getContext('2d',{alpha:false}),still=document.createElement('canvas'),sctx=still.getContext('2d',{alpha:false});
 const IM={};                                   // 미리 그린 그림 조각
-const V={mode:'m',vw:0,vh:0,d:1,s:1,x:0,y:0,h:0};  // 화면(스테이지) 배치
-let Q=1;                                        // 느린 기기에서는 그림 화질을 자동으로 낮춰 부드럽게
+const V={mode:'m',vw:0,vh:0,dh:0,d:1,s:1,x:0,y:0,h:0};  // 화면(스테이지) 배치
+let Q=1;                                        // 느린 기기용 그림 화질(카드가 보이기 전에 한 번만 정함)
 let A={s:1,x:0,y:0},ZONES=[];                  // 그림 배치, 글자 영역
 
 // ── 그리기 도구 ──
@@ -83,14 +83,25 @@ const beat=(t,p,k=.3,o=0)=>{const u=mod(t/p+o,1);return u<k?sin(u/k*PI):0};
 // ── 떠다니는 입자(눈·종이·빛가루): 처음부터 화면에 가득 차 있고, 글자 자리에서는 옅어집니다 ──
 function zone(x,y){let k=1;for(const z of ZONES){const dx=max(z[0]-x,0,x-z[2]),dy=max(z[1]-y,0,y-z[3]);k=min(k,clamp((dx*dx+dy*dy)**.5/46))}return k}
 function flakes(n,seed,o,draw){const r=rng(seed),P=[];for(let i=0;i<n;i++)P.push({x:r(),y:r(),z:r(),q:r(),k:r()});
-  return(c,t)=>{const u=min(V.vw,V.vh)/390*(V.mode==='m'?1:.62),H=V.vh+60,W=V.vw+60,m=V.mode==='m'?n*.62:n;c.setTransform(V.d,0,0,V.d,0,0);
+  return(c,t)=>{const u=min(V.vw,V.vh)/390*(V.mode==='m'?1:.62),H=V.dh+60,W=V.vw+60,m=V.mode==='m'?n*.62:n;c.setTransform(V.d,0,0,V.d,0,0);
     for(let i=0;i<m;i++){const p=P[i],v=(o.v0+(o.v1-o.v0)*p.z)*u,y=mod(p.y*H+t*v,H)-30,x=mod(p.x*W+sin(t*(.4+p.q*.7)+p.k*TAU)*(o.sway||16)*u+t*(o.wind||0)*u*(.5+p.z),W)-30;draw(c,x,y,u*(.45+.85*p.z),p,t,lerp(.08,1,zone(x,y)))}c.globalAlpha=1}}
 
 const za=(x,y)=>zone(A.x+x*A.s,A.y+y*A.s);   // 그림 좌표로 글자 영역 확인
 // ── 배치 ──
 const rel=(e,p)=>{let x=0,y=0;while(e&&e!==p){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x,y]};
+// 휴대폰은 누르거나 밀 때 주소창·아래 막대가 들락거려 화면 높이만 조금씩 바뀝니다. 그때마다 다시 배치하면
+// 그림과 글이 출렁이므로, 막대가 다 보이는 가장 낮은 높이에 맞춰 한 번만 배치하고 그대로 둡니다.
+// V.vh = 배치 기준 높이(고정), V.dh = 실제로 그리는 높이(막대가 사라져도 빈틈이 없게 조금 더 길게)
+const coarse=matchMedia('(pointer:coarse)').matches;
+const css100=u=>{const e=document.createElement('i');e.style.cssText='position:fixed;visibility:hidden;width:0;height:100'+u;document.body.append(e);const h=e.offsetHeight;e.remove();return h||innerHeight};
+function fit(){                                   // 다시 배치해야 할 때만 true
+  if(V.vw&&window.visualViewport&&visualViewport.scale>1.01)return false;   // 손가락으로 확대해 보는 중
+  const w=root.clientWidth||innerWidth,h=innerHeight,phone=coarse||w<h;
+  if(phone&&w===V.vw&&h>=V.vh-10&&h<=V.vh*1.25){if(h<=V.dh)return false;V.dh=h;return true}
+  if(w===V.vw&&h===V.vh)return false;
+  V.vw=w;V.vh=coarse?min(h,css100('svh')):h;V.dh=coarse?max(h,min(max(h,css100('lvh'))+64,max(h,screen.height))):h;return true}
 function layout(){
-  const vw=V.vw=innerWidth,vh=V.vh=innerHeight,st=$('stage'),og=root.dataset.og!==undefined;
+  const vw=V.vw,vh=V.vh,st=$('stage'),og=root.dataset.og!==undefined;
   V.mode=og?'o':vw/vh>=1?'w':'m';V.d=min(devicePixelRatio||1,vw*vh>1.3e6?1.5:2)*Q;
   root.classList.remove('w','m','o');root.classList.add(V.mode);
   if(V.mode==='w'){V.s=min(vw*.955/2400,vh*.945/CARD.h);V.x=(vw-2400*V.s)/2;V.y=(vh-CARD.h*V.s)/2;V.h=CARD.h;st.style.width='2400px';st.style.height=CARD.h+'px'}
@@ -105,15 +116,19 @@ function layout(){
     if(box){const k=min((at[2]-at[0])/(box[2]-box[0]),(at[3]-at[1])/(box[3]-box[1]),CARD.kmax||1.3);
       A={s:V.s*k,x:V.x+V.s*((at[0]+at[2])/2-k*(box[0]+box[2])/2),y:V.y+V.s*((at[1]+at[3])/2-k*(box[1]+box[3])/2)}}}
   ZONES=[...document.querySelectorAll('.z')].map(e=>{const b=e.getBoundingClientRect();return b.width?[b.left,b.top,b.right,b.bottom]:null}).filter(Boolean);
-  for(const c of[cvs,still]){c.width=round(vw*V.d);c.height=round(vh*V.d)}
+  for(const c of[cvs,still]){c.width=round(vw*V.d);c.height=round(V.dh*V.d)}
+  cvs.style.width=vw+'px';cvs.style.height=V.dh+'px';
   const c=sctx;c.setTransform(V.d,0,0,V.d,0,0);
+  // 막대가 사라질 때만 드러나는 맨 아래 부분: 바탕을 거울처럼 이어 그리고(row 이면 끝줄을 늘림) 이음매가 없게 안쪽 줄부터 시작
+  const tail=row=>{const y0=round(vh*V.d)-3,W=still.width,e=still.height-y0;if(V.dh<=vh)return;c.save();c.imageSmoothingEnabled=false;
+    if(row){c.setTransform(1,0,0,1,0,0);c.drawImage(still,0,y0-1,W,1,0,y0,W,e)}else{c.setTransform(1,0,0,-1,0,2*y0);c.drawImage(still,0,y0-e,W,e,0,y0-e,W,e)}c.restore()};
   if(V.mode==='w'){
     c.fillStyle=CARD.back;c.fillRect(0,0,vw,vh);
     const g=c.createRadialGradient(vw/2,vh/2,min(vw,vh)*.3,vw/2,vh/2,Math.hypot(vw,vh)*.55);g.addColorStop(0,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(0,0,0,.16)');c.fillStyle=g;c.fillRect(0,0,vw,vh);
     unit(c,V);c.save();const k=V.s*V.d;c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=70*k;c.shadowOffsetY=26*k;c.fillStyle='#888';c.fillRect(2,2,2396,V.h-4);c.restore();
-    CARD.bg(c,0,0,1200,V.h);CARD.bg(c,1200,0,1200,V.h);if(IM.panel)c.drawImage(IM.panel,1200,0);
-    c.save();c.beginPath();c.rect(0,0,1200,V.h);c.clip();CARD.still&&CARD.still(c);c.restore();
-  }else{CARD.bg(c,0,0,vw,vh);unit(c);CARD.still&&CARD.still(c)}
+    CARD.bg(c,0,0,1200,V.h);CARD.bg(c,1200,0,1200,V.h);if(IM.panel)c.drawImage(IM.panel,1200,0);if(CARD.page){CARD.page(c,0,0,1200,V.h,1);CARD.page(c,1200,0,1200,V.h,1)}
+    c.save();c.beginPath();c.rect(0,0,1200,V.h);c.clip();CARD.still&&CARD.still(c);c.restore();tail(1);
+  }else{CARD.bg(c,0,0,vw,vh);if(CARD.page){tail(1);CARD.page(c,0,0,vw,vh,V.s)}unit(c);CARD.still&&CARD.still(c);if(!CARD.page)tail(CARD.tail)}
   CARD.sized&&CARD.sized();
 }
 function frame(t){
@@ -125,15 +140,21 @@ function frame(t){
 // ── 시작: 글꼴과 그림이 모두 준비되면 전체를 한 번에 보여 줍니다 ──
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.45:1;   // '동작 줄이기' 설정이면 느리게
 const load=n=>new Promise(r=>{const i=new Image;i.onload=()=>{IM[n]=i;r()};i.onerror=r;i.src=SRC[n]});
-let T=0,last=0,nf=0,sum=0;
-function loop(now){const raw=now-last,dt=min(.05,raw/1000||0);last=now;
-  if(raw<250){sum+=raw;if(++nf===45){if(sum/nf>30&&Q>.55){Q*=.78;layout()}nf=sum=0}}
+// 화질은 보여 주기 전에 몇 장 그려 보고 정합니다(카드가 뜬 뒤에는 바꾸지 않음)
+function tune(){const one=()=>{const p=document.createElement('canvas');p.width=p.height=1;const x=p.getContext('2d'),a=performance.now();frame(CARD.t0||0);x.drawImage(cvs,0,0,1,1);x.getImageData(0,0,1,1);return performance.now()-a};
+  one();one();const ms=min(one(),one(),one());if(ms>24){Q=clamp(sqrt(20/ms),.6,1);layout()}}
+let T=0,last=0;
+function loop(now){const dt=min(.05,(now-last)/1000||0);last=now;
   T+=dt*calm;frame(T+(CARD.t0||0));requestAnimationFrame(loop)}
 const cap=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
-Promise.all([...Object.keys(SRC).map(load),cap(document.fonts.ready.then(()=>Promise.all([...document.fonts].map(f=>f.load().catch(()=>0)))),3500)]).then(()=>{
-  layout();frame(CARD.t0||0);root.classList.add('on');window.READY=true;
-  let id;const again=()=>{cancelAnimationFrame(id);id=requestAnimationFrame(()=>{layout();frame(T+(CARD.t0||0))})};
-  addEventListener('resize',again);addEventListener('orientationchange',again);document.fonts.ready.then(again);
+let fontsIn=false;
+const fonts=document.fonts.ready.then(()=>Promise.all([...document.fonts].map(f=>f.load().catch(()=>0)))).then(()=>{fontsIn=true});
+const pics=Promise.all([...document.images].map(i=>i.decode().catch(()=>0)));
+Promise.all([...Object.keys(SRC).map(load),cap(Promise.all([fonts,pics]),3500)]).then(()=>{
+  fit();layout();if(!window.HOLD)tune();frame(CARD.t0||0);root.classList.add('on');window.READY=true;
+  let id;const redo=()=>{layout();frame(T+(CARD.t0||0))},again=()=>{cancelAnimationFrame(id);id=requestAnimationFrame(()=>{if(fit())redo()})};
+  addEventListener('resize',again);addEventListener('orientationchange',()=>{again();setTimeout(again,300)});window.visualViewport&&visualViewport.addEventListener('resize',again);
+  if(!fontsIn)fonts.then(redo);                   // 글꼴이 늦게 온 경우에만 한 번 더 맞춤
   if(!window.HOLD)requestAnimationFrame(loop)});
 
 // 6 네이비 라이트 스월: 빛의 리본이 입체로 휘감아 돌고, 별빛이 타고 내려오며 별똥별이 지난다
